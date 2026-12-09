@@ -1,0 +1,1704 @@
+<!DOCTYPE html>
+<html lang="pt-BR" class="dark">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>Fábulas & Lendas IA — Gerador Episódico</title>
+  <meta name="theme-color" content="#090d16">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <link rel="manifest" id="manifest-link">
+
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Lucide Icons -->
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <!-- Google Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700;800&family=Inter:wght@300;400;500;600;700&family=Merriweather:ital,wght@0,300;0,400;0,700;1,300&display=swap" rel="stylesheet">
+
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'sans-serif'],
+            serif: ['Merriweather', 'serif'],
+            title: ['Cinzel', 'serif']
+          }
+        }
+      }
+    };
+  </script>
+  <style>
+    html, body {
+      height: 100%;
+      overflow: hidden;
+      background-color: #090d16;
+    }
+    .app-height {
+      height: 100dvh;
+    }
+    .custom-scrollbar::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    .custom-scrollbar::-webkit-scrollbar-track {
+      background: transparent;
+    }
+    .custom-scrollbar::-webkit-scrollbar-thumb {
+      background: rgba(99, 102, 241, 0.35);
+      border-radius: 9999px;
+    }
+    .custom-scrollbar::-webkit-scrollbar-thumb:hover {
+      background: rgba(99, 102, 241, 0.65);
+    }
+    @keyframes fadeSlideUp {
+      from { opacity: 0; transform: translateY(10px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    .animate-fade-in {
+      animation: fadeSlideUp 0.3s ease-out forwards;
+    }
+  </style>
+</head>
+<body class="bg-[#090d16] text-slate-100 font-sans app-height flex flex-col selection:bg-indigo-500 selection:text-white">
+
+  <!-- Cabeçalho & Barra de Abas -->
+  <header class="border-b border-slate-800/90 bg-slate-900/95 backdrop-blur-md shrink-0 z-40">
+    <div class="max-w-7xl w-full mx-auto px-3 sm:px-6 h-14 flex items-center justify-between gap-2">
+      <!-- Marca -->
+      <div class="flex items-center gap-2.5 min-w-0">
+        <div class="w-9 h-9 rounded-xl bg-gradient-to-tr from-indigo-600 via-purple-600 to-pink-500 flex items-center justify-center shadow-lg shadow-indigo-500/25 shrink-0">
+          <i data-lucide="book-open-text" class="w-5 h-5 text-white"></i>
+        </div>
+        <div class="truncate">
+          <h1 class="font-title font-bold text-base sm:text-lg tracking-wide bg-clip-text text-transparent bg-gradient-to-r from-white via-indigo-100 to-indigo-300 truncate">
+            Fábulas & Lendas IA
+          </h1>
+          <p class="text-[11px] text-slate-400 leading-none hidden sm:block">Histórias Episódicas Interativas</p>
+        </div>
+      </div>
+
+      <!-- Ações do Topo -->
+      <div class="flex items-center gap-2 shrink-0">
+        <!-- Botão Exportar / Copiar História Atual -->
+        <button id="copy-story-btn" onclick="copyCurrentStory()" class="hidden bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 px-2.5 py-1.5 rounded-lg text-xs font-medium flex items-center gap-1.5 transition active:scale-95" title="Copiar história completa">
+          <i data-lucide="copy" class="w-3.5 h-3.5 text-indigo-400"></i>
+          <span class="hidden sm:inline">Copiar</span>
+        </button>
+
+        <!-- Alternador Mobile: Elenco vs História -->
+        <button id="mobile-panel-toggle" onclick="toggleMobilePanel()" class="lg:hidden bg-slate-800 hover:bg-slate-700 text-indigo-300 border border-indigo-500/30 px-2.5 py-1.5 rounded-lg text-xs font-semibold flex items-center gap-1.5 transition active:scale-95">
+          <i data-lucide="users" class="w-3.5 h-3.5" id="mobile-toggle-icon"></i>
+          <span id="mobile-toggle-label">Elenco</span>
+        </button>
+
+        <!-- Botão Instalar PWA -->
+        <button id="install-btn" class="hidden bg-indigo-600 hover:bg-indigo-500 text-white px-3 py-1.5 rounded-lg text-xs font-semibold flex items-center gap-1.5 transition shadow-lg shadow-indigo-500/25 active:scale-95">
+          <i data-lucide="download" class="w-3.5 h-3.5"></i>
+          <span>Instalar App</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- Barra de Abas de Histórias Salvas -->
+    <div class="max-w-7xl w-full mx-auto px-3 sm:px-6 flex items-end gap-1.5 overflow-x-auto custom-scrollbar pt-1" id="tabs-container">
+      <!-- Abas renderizadas via JS -->
+    </div>
+  </header>
+
+  <!-- Conteúdo Principal -->
+  <main class="flex-1 max-w-7xl w-full mx-auto p-3 sm:p-5 grid grid-cols-1 lg:grid-cols-12 gap-4 sm:gap-5 overflow-hidden min-h-0">
+
+    <!-- Painel Lateral: PDF, Personagens & Mundo -->
+    <aside id="config-panel" class="hidden lg:flex lg:col-span-4 flex-col gap-4 overflow-y-auto custom-scrollbar pr-1 pb-4 min-h-0">
+
+      <!-- Card: Base em PDF (Episódios Anteriores / Lore) -->
+      <div id="pdf-dropzone" class="bg-slate-900/90 border border-slate-800 rounded-2xl p-4 shadow-xl flex flex-col gap-3 transition-colors">
+        <div class="flex items-center justify-between pb-2.5 border-b border-slate-800">
+          <div class="flex items-center gap-2">
+            <i data-lucide="file-text" class="w-4 h-4 text-pink-400"></i>
+            <h2 class="font-semibold text-sm text-slate-100">Base em PDF (Lore / Episódios)</h2>
+          </div>
+          <span class="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-pink-500/15 text-pink-300 border border-pink-500/25">PDF</span>
+        </div>
+
+        <p class="text-xs text-slate-400 leading-relaxed">
+          Envie um PDF com episódios anteriores, rascunhos ou universo da história. A IA analisa tudo para criar ou continuar sem perder a continuidade.
+        </p>
+
+        <input type="file" id="pdf-file-input" accept="application/pdf,.pdf" class="hidden" onchange="handlePdfSelected(event)">
+
+        <div id="pdf-empty-state">
+          <button type="button" onclick="triggerPdfUpload()" class="w-full border border-dashed border-slate-700 hover:border-indigo-500 bg-slate-950/60 hover:bg-indigo-950/20 rounded-xl p-3.5 text-xs text-slate-300 flex flex-col items-center justify-center gap-1.5 transition active:scale-[0.99]">
+            <i data-lucide="upload-cloud" class="w-5 h-5 text-indigo-400"></i>
+            <span class="font-medium">Selecionar ou arrastar PDF</span>
+            <span class="text-[10px] text-slate-500">Máximo de 15 MB</span>
+          </button>
+        </div>
+
+        <div id="pdf-loaded-state" class="hidden space-y-2.5">
+          <div class="bg-slate-950/90 border border-indigo-500/35 rounded-xl p-3 flex items-center justify-between gap-2">
+            <div class="flex items-center gap-2.5 min-w-0">
+              <div class="w-8 h-8 rounded-lg bg-pink-500/15 text-pink-400 flex items-center justify-center shrink-0">
+                <i data-lucide="file-check-2" class="w-4 h-4"></i>
+              </div>
+              <div class="min-w-0">
+                <p id="pdf-filename-label" class="text-xs font-semibold text-slate-100 truncate"></p>
+                <p id="pdf-meta-label" class="text-[10px] text-slate-400 truncate"></p>
+              </div>
+            </div>
+            <button type="button" onclick="removeAttachedPdf()" class="text-slate-500 hover:text-rose-400 p-1 rounded-lg transition shrink-0" title="Remover PDF">
+              <i data-lucide="x" class="w-4 h-4"></i>
+            </button>
+          </div>
+
+          <button type="button" id="analyze-pdf-btn" onclick="analyzePdfWithAI()" class="w-full bg-gradient-to-r from-pink-600/80 to-indigo-600/80 hover:from-pink-500 hover:to-indigo-500 disabled:opacity-50 text-white font-semibold py-2 rounded-lg text-xs transition flex items-center justify-center gap-1.5 shadow-md active:scale-[0.98]">
+            <i data-lucide="sparkles" class="w-3.5 h-3.5"></i>
+            <span id="analyze-pdf-btn-text">Analisar PDF e Extrair Elenco</span>
+          </button>
+
+          <div id="pdf-summary-preview" class="hidden bg-slate-950/60 border border-slate-800 rounded-lg p-2.5 text-[11px] text-slate-300 leading-relaxed max-h-28 overflow-y-auto custom-scrollbar"></div>
+        </div>
+      </div>
+
+      <!-- Card: Elenco de Personagens -->
+      <div class="bg-slate-900/90 border border-slate-800 rounded-2xl p-4 shadow-xl flex flex-col gap-3.5">
+        <div class="flex items-center justify-between pb-2.5 border-b border-slate-800">
+          <div class="flex items-center gap-2">
+            <i data-lucide="users" class="w-4 h-4 text-indigo-400"></i>
+            <h2 class="font-semibold text-sm text-slate-100">Personagens da História</h2>
+          </div>
+          <span class="text-[11px] font-semibold px-2.5 py-0.5 rounded-full bg-indigo-500/15 text-indigo-300 border border-indigo-500/25" id="char-count-tag">0</span>
+        </div>
+
+        <!-- Formulário de Novo Personagem -->
+        <div id="character-form" class="space-y-2.5 bg-slate-950/70 p-3.5 rounded-xl border border-slate-800/80">
+          <div class="flex items-center justify-between">
+            <span class="text-[11px] font-semibold uppercase tracking-wider text-slate-400">Novo Personagem</span>
+            <button type="button" onclick="quickFillCharacter()" class="text-indigo-400 hover:text-indigo-300 flex items-center gap-1 text-xs font-medium transition">
+              <i data-lucide="wand-2" class="w-3.5 h-3.5"></i> Ideia rápida
+            </button>
+          </div>
+
+          <input type="text" id="char-name" placeholder="Nome (Ex: Lyra, Kaelen...)" class="w-full bg-slate-900 border border-slate-700/80 rounded-lg px-3 py-2 text-sm text-slate-100 placeholder-slate-500 focus:border-indigo-500 focus:outline-none">
+
+          <div class="grid grid-cols-2 gap-2">
+            <select id="char-role" class="w-full bg-slate-900 border border-slate-700/80 rounded-lg px-2.5 py-2 text-xs text-slate-100 focus:border-indigo-500 focus:outline-none">
+              <option value="Protagonista">Protagonista</option>
+              <option value="Antagonista">Antagonista</option>
+              <option value="Aliado">Aliado / Mentor</option>
+              <option value="Misterioso">Figura Misteriosa</option>
+            </select>
+            <input type="text" id="char-archetype" placeholder="Personalidade" class="w-full bg-slate-900 border border-slate-700/80 rounded-lg px-2.5 py-2 text-xs text-slate-100 placeholder-slate-500 focus:border-indigo-500 focus:outline-none">
+          </div>
+
+          <input type="text" id="char-motivation" placeholder="Objetivo ou desejo oculto" class="w-full bg-slate-900 border border-slate-700/80 rounded-lg px-3 py-2 text-xs text-slate-100 placeholder-slate-500 focus:border-indigo-500 focus:outline-none">
+          <input type="text" id="char-flaw" placeholder="Segredo ou ponto fraco marcante" class="w-full bg-slate-900 border border-slate-700/80 rounded-lg px-3 py-2 text-xs text-slate-100 placeholder-slate-500 focus:border-indigo-500 focus:outline-none">
+
+          <button type="button" onclick="addCharacter()" class="w-full bg-indigo-600/20 hover:bg-indigo-600/35 text-indigo-200 font-semibold py-2 rounded-lg text-xs transition border border-indigo-500/40 flex items-center justify-center gap-1.5 active:scale-[0.98]">
+            <i data-lucide="user-plus" class="w-3.5 h-3.5"></i> Adicionar ao Elenco
+          </button>
+        </div>
+
+        <!-- Lista de Personagens -->
+        <div id="characters-list" class="space-y-2 max-h-56 overflow-y-auto custom-scrollbar pr-0.5"></div>
+      </div>
+
+      <!-- Card: Mundo & Atmosfera -->
+      <div class="bg-slate-900/90 border border-slate-800 rounded-2xl p-4 shadow-xl space-y-3">
+        <div class="flex items-center gap-2 pb-2.5 border-b border-slate-800">
+          <i data-lucide="compass" class="w-4 h-4 text-indigo-400"></i>
+          <h2 class="font-semibold text-sm text-slate-100">Mundo & Atmosfera</h2>
+        </div>
+
+        <div id="settings-form" class="space-y-2.5">
+          <div>
+            <label class="block text-[11px] text-slate-400 mb-1">Gênero</label>
+            <select id="story-genre" onchange="syncActiveSettings()" class="w-full bg-slate-950 border border-slate-700/80 rounded-lg px-3 py-2 text-sm text-slate-100 focus:border-indigo-500 focus:outline-none">
+              <option value="Fantasia Épica">Fantasia Épica</option>
+              <option value="Ficção Científica">Ficção Científica</option>
+              <option value="Mistério & Suspense">Mistério & Suspense</option>
+              <option value="Terror & Gótico">Terror & Gótico</option>
+              <option value="Drama & Romance">Drama & Romance</option>
+              <option value="Aventura & Sobrevivência">Aventura & Sobrevivência</option>
+            </select>
+          </div>
+
+          <div>
+            <label class="block text-[11px] text-slate-400 mb-1">Tom Narrativo</label>
+            <select id="story-tone" onchange="syncActiveSettings()" class="w-full bg-slate-950 border border-slate-700/80 rounded-lg px-3 py-2 text-sm text-slate-100 focus:border-indigo-500 focus:outline-none">
+              <option value="Épico, emocional e cinematográfico">Épico e Cinematográfico</option>
+              <option value="Tenso, sombrio e cheio de reviravoltas">Sombrio e com Reviravoltas</option>
+              <option value="Poético, melancólico e profundo">Poético e Profundo</option>
+              <option value="Ágil, intenso e cheio de ação">Ágil e Cheio de Ação</option>
+              <option value="Leve, bem-humorado e envolvente">Leve e Divertido</option>
+            </select>
+          </div>
+
+          <div>
+            <label class="block text-[11px] text-slate-400 mb-1">Cenário (Opcional)</label>
+            <textarea id="story-setting" onchange="syncActiveSettings()" rows="2" placeholder="Ex: Uma metrópole submersa sob néon eterno..." class="w-full bg-slate-950 border border-slate-700/80 rounded-lg p-2.5 text-xs text-slate-100 placeholder-slate-500 focus:border-indigo-500 focus:outline-none resize-none"></textarea>
+          </div>
+        </div>
+      </div>
+    </aside>
+
+    <!-- Painel Principal: Chat & Episódios -->
+    <section id="story-panel" class="lg:col-span-8 flex flex-col bg-slate-900/90 border border-slate-800 rounded-2xl shadow-2xl overflow-hidden min-h-0">
+
+      <!-- Cabeçalho Interno da História Ativa -->
+      <div id="story-header-bar" class="hidden px-4 py-2.5 bg-slate-950/60 border-b border-slate-800 flex items-center justify-between gap-3 shrink-0">
+        <div class="min-w-0">
+          <h2 id="active-story-title" class="font-title font-bold text-sm sm:text-base text-indigo-200 truncate"></h2>
+          <p id="active-story-meta" class="text-[11px] text-slate-400 truncate"></p>
+        </div>
+        <span id="episode-counter-badge" class="text-[11px] font-semibold px-2.5 py-1 rounded-full bg-slate-800 text-indigo-300 border border-slate-700 shrink-0"></span>
+      </div>
+
+      <!-- Feed de Episódios -->
+      <div id="episodes-container" class="flex-1 overflow-y-auto p-4 sm:p-6 space-y-6 custom-scrollbar scroll-smooth">
+        <!-- Conteúdo inserido via JS -->
+      </div>
+
+      <!-- Indicador de Escrita -->
+      <div id="typing-indicator" class="hidden px-5 py-3 bg-indigo-950/30 border-t border-indigo-500/20 flex items-center gap-3 text-indigo-300 text-xs sm:text-sm shrink-0">
+        <div class="flex gap-1">
+          <span class="w-2 h-2 rounded-full bg-indigo-400 animate-bounce" style="animation-delay: 0ms"></span>
+          <span class="w-2 h-2 rounded-full bg-purple-400 animate-bounce" style="animation-delay: 150ms"></span>
+          <span class="w-2 h-2 rounded-full bg-pink-400 animate-bounce" style="animation-delay: 300ms"></span>
+        </div>
+        <span class="font-medium">A IA está escrevendo um episódio marcante...</span>
+      </div>
+
+      <!-- Player de Áudio Oculto -->
+      <audio id="tts-player" class="hidden"></audio>
+
+      <!-- Área de Interação & Sugestão -->
+      <div class="border-t border-slate-800 bg-slate-950/90 p-3 sm:p-4 shrink-0">
+
+        <!-- Caixa de Sugestão do Próximo Episódio -->
+        <div id="ai-suggestion-box" class="hidden mb-3 animate-fade-in">
+          <div class="flex items-center justify-between text-[11px] text-indigo-400 mb-1.5 px-1">
+            <span class="flex items-center gap-1.5 font-semibold">
+              <i data-lucide="sparkles" class="w-3.5 h-3.5"></i> Sugestão para o próximo episódio (toque para usar):
+            </span>
+          </div>
+          <button type="button" onclick="useSuggestion()" id="ai-suggestion-text" class="text-left w-full bg-indigo-500/10 hover:bg-indigo-500/20 border border-indigo-500/30 rounded-xl px-3.5 py-2.5 text-xs sm:text-sm text-indigo-100 transition leading-relaxed active:scale-[0.99]">
+          </button>
+        </div>
+
+        <!-- Badge de PDF Anexado no Chat -->
+        <div id="chat-pdf-badge" class="hidden mb-2.5 flex items-center justify-between gap-2 bg-pink-500/10 border border-pink-500/30 rounded-xl px-3 py-1.5 text-xs text-pink-200 animate-fade-in">
+          <div class="flex items-center gap-2 min-w-0">
+            <i data-lucide="file-text" class="w-3.5 h-3.5 text-pink-400 shrink-0"></i>
+            <span id="chat-pdf-badge-name" class="truncate font-medium"></span>
+            <span id="chat-pdf-badge-status" class="text-[10px] text-pink-300/80 shrink-0 hidden sm:inline">• Pronto para leitura</span>
+          </div>
+          <button type="button" onclick="removeAttachedPdf()" class="text-pink-300/70 hover:text-rose-400 p-0.5 transition shrink-0" title="Remover anexo PDF">
+            <i data-lucide="x" class="w-3.5 h-3.5"></i>
+          </button>
+        </div>
+
+        <!-- Campo de Entrada -->
+        <div class="flex gap-2 items-end">
+          <button
+            type="button"
+            onclick="triggerPdfUpload()"
+            id="attach-pdf-btn"
+            class="h-[52px] w-[46px] bg-slate-900 hover:bg-slate-800 text-slate-300 hover:text-pink-400 border border-slate-700/90 hover:border-pink-500/50 rounded-xl flex items-center justify-center transition active:scale-95 shrink-0"
+            title="Anexar PDF de referência"
+          >
+            <i data-lucide="paperclip" class="w-4 h-4"></i>
+          </button>
+
+          <textarea
+            id="user-prompt"
+            rows="2"
+            onkeydown="handlePromptKeydown(event)"
+            placeholder="Descreva a história que vamos criar ou anexe um PDF para começar..."
+            class="flex-1 bg-slate-900 border border-slate-700/90 rounded-xl px-3.5 py-2.5 text-sm text-slate-100 placeholder-slate-500 focus:border-indigo-500 focus:ring-1 focus:ring-indigo-500/40 resize-none custom-scrollbar focus:outline-none transition"
+          ></textarea>
+
+          <button
+            type="button"
+            onclick="submitAction()"
+            id="send-action-btn"
+            class="h-[52px] px-4 sm:px-5 bg-gradient-to-r from-indigo-600 to-purple-600 hover:from-indigo-500 hover:to-purple-500 disabled:opacity-50 disabled:cursor-not-allowed text-white rounded-xl shadow-lg shadow-indigo-600/25 flex items-center justify-center gap-2 transition active:scale-95 shrink-0 font-medium text-sm"
+            title="Enviar e gerar episódio"
+          >
+            <i data-lucide="send" class="w-4 h-4"></i>
+            <span class="hidden sm:inline">Gerar</span>
+          </button>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- Modal de Confirmação Personalizado (Sem confirm() nativo) -->
+  <div id="confirm-modal" class="hidden fixed inset-0 z-50 bg-black/70 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-slate-900 border border-slate-700 rounded-2xl max-w-sm w-full p-5 shadow-2xl animate-fade-in">
+      <div class="flex items-center gap-3 mb-3">
+        <div class="w-10 h-10 rounded-full bg-rose-500/15 flex items-center justify-center text-rose-400 shrink-0">
+          <i data-lucide="trash-2" class="w-5 h-5"></i>
+        </div>
+        <div>
+          <h3 class="font-semibold text-slate-100 text-base">Excluir história?</h3>
+          <p class="text-xs text-slate-400">Todos os episódios desta aba serão apagados.</p>
+        </div>
+      </div>
+      <div class="flex justify-end gap-2 mt-5">
+        <button type="button" onclick="closeConfirmModal()" class="px-4 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs font-medium transition">
+          Cancelar
+        </button>
+        <button type="button" id="confirm-delete-btn" class="px-4 py-2 rounded-xl bg-rose-600 hover:bg-rose-500 text-white text-xs font-semibold transition">
+          Excluir
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Notificação Toast -->
+  <div id="toast" class="fixed bottom-5 right-5 z-50 pointer-events-none transform translate-y-24 opacity-0 transition-all duration-300 bg-slate-800 border border-slate-700 text-slate-100 px-4 py-3 rounded-xl shadow-2xl flex items-center gap-2.5 text-xs sm:text-sm max-w-[90vw]">
+    <i data-lucide="check-circle-2" class="w-4 h-4 text-emerald-400 shrink-0" id="toast-icon"></i>
+    <span id="toast-message">Pronto!</span>
+  </div>
+
+  <script>
+    // =========================================================================
+    // ESTADO GLOBAL & CONFIGURAÇÕES
+    // =========================================================================
+    const STORAGE_KEY = 'fabulas_lendas_v2_stories';
+    const TEXT_MODEL = 'gemini-3-flash-preview';
+    const TTS_MODEL = 'gemini-2.5-flash-preview-tts';
+    const apiKey = ""; // Fornecido automaticamente pelo ambiente em runtime
+
+    let appState = {
+      stories: [],        // Array de objetos de história
+      activeStoryId: null // null = Aba "Nova História"
+    };
+
+    let draftCharacters = [];
+    let attachedPdf = null; // { name, size, base64, analyzed, summary }
+    let isAnalyzingPdf = false;
+    let currentSuggestion = "";
+    let isGenerating = false;
+    let showingMobileConfig = false;
+    let pendingDeleteId = null;
+    let currentPlayingBtn = null;
+    let currentAudioUrl = null;
+    let deferredPrompt = null;
+    let toastTimer = null;
+
+    // Presets para "Ideia rápida" de personagem
+    const QUICK_CHARACTER_PRESETS = [
+      {
+        name: "Lyra Vance",
+        role: "Protagonista",
+        archetype: "Determinada e intuitiva",
+        motivation: "Encontrar o mapa perdido que guarda o destino de sua cidade",
+        flaw: "Esconde uma cicatriz mágica que consome suas memórias"
+      },
+      {
+        name: "Kaelen Dorn",
+        role: "Antagonista",
+        archetype: "Calculista e carismático",
+        motivation: "Reescrever as leis antigas para impedir um colapso previsto",
+        flaw: "Ainda hesita diante de qualquer lembrança de sua antiga família"
+      },
+      {
+        name: "Mestre Orin",
+        role: "Aliado",
+        archetype: "Sábio, irônico e protetor",
+        motivation: "Treinar a próxima geração antes que o pacto se rompa",
+        flaw: "Foi o responsável silencioso pela tragédia de dez anos atrás"
+      },
+      {
+        name: "Vespera",
+        role: "Misterioso",
+        archetype: "Enigmática e silenciosa",
+        motivation: "Cobrar uma dívida antiga de um dos heróis",
+        flaw: "Não consegue mentir quando olha diretamente nos olhos de alguém"
+      }
+    ];
+    let quickPresetIndex = 0;
+
+    // =========================================================================
+    // INICIALIZAÇÃO
+    // =========================================================================
+    window.onload = function () {
+      try {
+        setupPWA();
+        setupPdfDragAndDrop();
+        loadState();
+        renderTabs();
+        renderActiveStory();
+        lucide.createIcons();
+      } catch (err) {
+        console.error('Erro na inicialização:', err);
+      }
+    };
+
+    // =========================================================================
+    // SUPORTE PWA (INSTALAÇÃO COMO APP NO CELULAR)
+    // =========================================================================
+    function setupPWA() {
+      try {
+        const iconSvg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#4f46e5"/><stop offset="50%" stop-color="#9333ea"/><stop offset="100%" stop-color="#ec4899"/></linearGradient></defs><rect width="512" height="512" rx="112" fill="url(#g)"/><path d="M136 144h96c26 0 48 22 48 48v192c-16-16-36-24-56-24h-88V144zm240 0h-96c-26 0-48 22-48 48v192c16-16 36-24 56-24h88V144z" fill="none" stroke="#ffffff" stroke-width="28" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
+        const iconUrl = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(iconSvg);
+
+        const manifest = {
+          name: "Fábulas & Lendas IA",
+          short_name: "Fábulas IA",
+          description: "Gerador de histórias episódicas interativas com IA",
+          start_url: ".",
+          display: "standalone",
+          background_color: "#090d16",
+          theme_color: "#090d16",
+          icons: [
+            { src: iconUrl, sizes: "192x192", type: "image/svg+xml" },
+            { src: iconUrl, sizes: "512x512", type: "image/svg+xml" }
+          ]
+        };
+
+        const manifestBlob = new Blob([JSON.stringify(manifest)], { type: 'application/json' });
+        const manifestLink = document.getElementById('manifest-link');
+        if (manifestLink) {
+          manifestLink.href = URL.createObjectURL(manifestBlob);
+        }
+
+        const installBtn = document.getElementById('install-btn');
+        window.addEventListener('beforeinstallprompt', (e) => {
+          e.preventDefault();
+          deferredPrompt = e;
+          if (installBtn) installBtn.classList.remove('hidden');
+        });
+
+        if (installBtn) {
+          installBtn.addEventListener('click', async () => {
+            if (!deferredPrompt) return;
+            deferredPrompt.prompt();
+            await deferredPrompt.userChoice;
+            deferredPrompt = null;
+            installBtn.classList.add('hidden');
+          });
+        }
+      } catch (e) {
+        console.warn('PWA opcional não inicializado:', e);
+      }
+    }
+
+    // =========================================================================
+    // PERSISTÊNCIA (LOCALSTORAGE)
+    // =========================================================================
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (Array.isArray(parsed.stories)) {
+            appState.stories = parsed.stories;
+            appState.activeStoryId = parsed.activeStoryId || null;
+          }
+        }
+      } catch (e) {
+        console.warn('Não foi possível carregar o estado salvo:', e);
+      }
+    }
+
+    function saveState() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(appState));
+      } catch (e) {
+        console.warn('Erro ao salvar no localStorage:', e);
+      }
+    }
+
+    // =========================================================================
+    // ALTERNÂNCIA DE PAINEL NO CELULAR
+    // =========================================================================
+    function toggleMobilePanel() {
+      showingMobileConfig = !showingMobileConfig;
+      const configPanel = document.getElementById('config-panel');
+      const storyPanel = document.getElementById('story-panel');
+      const label = document.getElementById('mobile-toggle-label');
+      const icon = document.getElementById('mobile-toggle-icon');
+
+      if (showingMobileConfig) {
+        configPanel.classList.remove('hidden');
+        configPanel.classList.add('flex');
+        storyPanel.classList.add('hidden');
+        label.innerText = 'História';
+        icon.setAttribute('data-lucide', 'book-open');
+      } else {
+        configPanel.classList.add('hidden');
+        configPanel.classList.remove('flex');
+        storyPanel.classList.remove('hidden');
+        label.innerText = 'Elenco';
+        icon.setAttribute('data-lucide', 'users');
+      }
+      lucide.createIcons();
+    }
+
+    // =========================================================================
+    // UPLOAD & ANÁLISE DE PDF (GEMINI MULTIMODAL)
+    // =========================================================================
+    function setupPdfDragAndDrop() {
+      const dropzone = document.getElementById('pdf-dropzone');
+      if (!dropzone) return;
+
+      ['dragenter', 'dragover'].forEach(evtName => {
+        dropzone.addEventListener(evtName, (e) => {
+          e.preventDefault();
+          e.stopPropagation();
+          dropzone.classList.add('border-indigo-500', 'bg-indigo-950/30');
+        });
+      });
+
+      ['dragleave', 'drop'].forEach(evtName => {
+        dropzone.addEventListener(evtName, (e) => {
+          e.preventDefault();
+          e.stopPropagation();
+          dropzone.classList.remove('border-indigo-500', 'bg-indigo-950/30');
+        });
+      });
+
+      dropzone.addEventListener('drop', (e) => {
+        const file = e.dataTransfer?.files?.[0];
+        if (file) processPdfFile(file);
+      });
+    }
+
+    function triggerPdfUpload() {
+      if (isGenerating || isAnalyzingPdf) {
+        showToast("Aguarde a operação atual terminar.", "warning");
+        return;
+      }
+      const input = document.getElementById('pdf-file-input');
+      if (input) input.click();
+    }
+
+    function handlePdfSelected(event) {
+      const file = event.target?.files?.[0];
+      if (file) processPdfFile(file);
+      event.target.value = '';
+    }
+
+    function processPdfFile(file) {
+      const isPdf = file.type === 'application/pdf' || file.name.toLowerCase().endsWith('.pdf');
+      if (!isPdf) {
+        showToast("Selecione um arquivo no formato PDF (.pdf).", "warning");
+        return;
+      }
+
+      const maxBytes = 15 * 1024 * 1024; // 15 MB
+      if (file.size > maxBytes) {
+        showToast("O PDF excede o limite de 15 MB. Tente um arquivo menor.", "warning");
+        return;
+      }
+
+      const reader = new FileReader();
+      reader.onload = () => {
+        const dataUrl = String(reader.result || '');
+        const base64 = dataUrl.includes(',') ? dataUrl.split(',')[1] : '';
+        if (!base64) {
+          showToast("Não foi possível ler o arquivo PDF.", "error");
+          return;
+        }
+
+        attachedPdf = {
+          name: file.name,
+          size: file.size,
+          base64,
+          analyzed: false,
+          summary: ''
+        };
+        renderPdfStatus();
+        showToast(`PDF "${file.name}" anexado! Você pode analisá-lo ou já gerar a história.`);
+      };
+      reader.onerror = () => {
+        showToast("Erro ao ler o arquivo PDF.", "error");
+      };
+      reader.readAsDataURL(file);
+    }
+
+    function removeAttachedPdf() {
+      attachedPdf = null;
+      if (appState.activeStoryId) {
+        const story = appState.stories.find(s => s.id === appState.activeStoryId);
+        if (story && story.pdfContext) {
+          story.pdfContext = '';
+          story.pdfSourceName = '';
+          saveState();
+        }
+      }
+      renderPdfStatus();
+      showToast("PDF removido.");
+    }
+
+    function formatFileSize(bytes) {
+      if (!bytes) return '';
+      if (bytes < 1024) return bytes + ' B';
+      if (bytes < 1024 * 1024) return (bytes / 1024).toFixed(1) + ' KB';
+      return (bytes / (1024 * 1024)).toFixed(2) + ' MB';
+    }
+
+    function renderPdfStatus() {
+      const emptyState = document.getElementById('pdf-empty-state');
+      const loadedState = document.getElementById('pdf-loaded-state');
+      const filenameLabel = document.getElementById('pdf-filename-label');
+      const metaLabel = document.getElementById('pdf-meta-label');
+      const analyzeBtn = document.getElementById('analyze-pdf-btn');
+      const summaryPreview = document.getElementById('pdf-summary-preview');
+      const chatBadge = document.getElementById('chat-pdf-badge');
+      const chatBadgeName = document.getElementById('chat-pdf-badge-name');
+      const chatBadgeStatus = document.getElementById('chat-pdf-badge-status');
+
+      const activeStory = appState.activeStoryId
+        ? appState.stories.find(s => s.id === appState.activeStoryId)
+        : null;
+
+      if (attachedPdf) {
+        emptyState.classList.add('hidden');
+        loadedState.classList.remove('hidden');
+        filenameLabel.innerText = attachedPdf.name;
+        metaLabel.innerText = `${formatFileSize(attachedPdf.size)} • ${attachedPdf.analyzed ? 'Analisado pela IA' : 'Pronto para análise'}`;
+        analyzeBtn.classList.remove('hidden');
+
+        if (attachedPdf.summary) {
+          summaryPreview.innerText = attachedPdf.summary;
+          summaryPreview.classList.remove('hidden');
+        } else {
+          summaryPreview.classList.add('hidden');
+        }
+
+        chatBadge.classList.remove('hidden');
+        chatBadgeName.innerText = attachedPdf.name;
+        chatBadgeStatus.innerText = attachedPdf.analyzed ? '• Elenco extraído' : '• Será lido ao gerar';
+      } else if (activeStory && activeStory.pdfContext) {
+        emptyState.classList.add('hidden');
+        loadedState.classList.remove('hidden');
+        filenameLabel.innerText = activeStory.pdfSourceName || 'PDF de Referência';
+        metaLabel.innerText = 'Contexto salvo nesta história';
+        analyzeBtn.classList.add('hidden');
+        summaryPreview.innerText = activeStory.pdfContext;
+        summaryPreview.classList.remove('hidden');
+        chatBadge.classList.add('hidden');
+      } else {
+        emptyState.classList.remove('hidden');
+        loadedState.classList.add('hidden');
+        summaryPreview.classList.add('hidden');
+        chatBadge.classList.add('hidden');
+      }
+      lucide.createIcons();
+    }
+
+    async function analyzePdfWithAI() {
+      if (!attachedPdf || isAnalyzingPdf || isGenerating) return;
+
+      isAnalyzingPdf = true;
+      const btn = document.getElementById('analyze-pdf-btn');
+      const btnText = document.getElementById('analyze-pdf-btn-text');
+      btn.disabled = true;
+      btnText.innerText = 'Analisando PDF...';
+
+      try {
+        const promptText = `Analise cuidadosamente este documento PDF em português do Brasil.
+Extraia os personagens principais (até 6 personagens), o gênero mais adequado, o tom narrativo, o cenário principal, um resumo rico e fiel dos eventos/lore contidos no PDF para servir de base para novos episódios, e uma sugestão de como começar ou continuar a história a partir deste material.
+Retorne estritamente no formato JSON especificado.`;
+
+        const payload = {
+          contents: [{
+            role: 'user',
+            parts: [
+              { text: promptText },
+              {
+                inlineData: {
+                  mimeType: 'application/pdf',
+                  data: attachedPdf.base64
+                }
+              }
+            ]
+          }],
+          generationConfig: {
+            temperature: 0.4,
+            responseMimeType: "application/json",
+            responseSchema: {
+              type: "OBJECT",
+              properties: {
+                genre: {
+                  type: "STRING",
+                  enum: [
+                    "Fantasia Épica",
+                    "Ficção Científica",
+                    "Mistério & Suspense",
+                    "Terror & Gótico",
+                    "Drama & Romance",
+                    "Aventura & Sobrevivência"
+                  ]
+                },
+                tone: {
+                  type: "STRING",
+                  enum: [
+                    "Épico, emocional e cinematográfico",
+                    "Tenso, sombrio e cheio de reviravoltas",
+                    "Poético, melancólico e profundo",
+                    "Ágil, intenso e cheio de ação",
+                    "Leve, bem-humorado e envolvente"
+                  ]
+                },
+                setting: { type: "STRING", description: "Resumo do cenário e mundo da história" },
+                summary: { type: "STRING", description: "Resumo detalhado dos episódios, lore e eventos do PDF para continuidade" },
+                openingSuggestion: { type: "STRING", description: "Sugestão de prompt para iniciar ou continuar o próximo episódio com base no PDF" },
+                characters: {
+                  type: "ARRAY",
+                  items: {
+                    type: "OBJECT",
+                    properties: {
+                      name: { type: "STRING" },
+                      role: { type: "STRING", enum: ["Protagonista", "Antagonista", "Aliado", "Misterioso"] },
+                      archetype: { type: "STRING" },
+                      motivation: { type: "STRING" },
+                      flaw: { type: "STRING" }
+                    },
+                    required: ["name", "role", "archetype", "motivation", "flaw"]
+                  }
+                }
+              },
+              required: ["genre", "tone", "setting", "summary", "openingSuggestion", "characters"]
+            }
+          }
+        };
+
+        const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/${TEXT_MODEL}:generateContent?key=${apiKey}`;
+        const response = await fetchWithRetry(apiUrl, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(payload)
+        });
+
+        const data = await response.json();
+        const rawText = (data?.candidates?.[0]?.content?.parts || [])
+          .filter(p => typeof p.text === 'string')
+          .map(p => p.text)
+          .join('\n')
+          .trim();
+
+        const cleaned = rawText.replace(/^```(?:json)?\s*/i, '').replace(/\s*```$/i, '').trim();
+        const parsed = JSON.parse(cleaned);
+
+        if (parsed.genre) document.getElementById('story-genre').value = parsed.genre;
+        if (parsed.tone) document.getElementById('story-tone').value = parsed.tone;
+        if (parsed.setting) document.getElementById('story-setting').value = parsed.setting;
+
+        const targetList = getActiveCharacters();
+        const existingNames = new Set(targetList.map(c => c.name.toLowerCase()));
+        let addedCount = 0;
+
+        if (Array.isArray(parsed.characters)) {
+          parsed.characters.forEach((c, idx) => {
+            if (!c?.name || existingNames.has(c.name.toLowerCase())) return;
+            targetList.push({
+              id: 'c_pdf_' + Date.now() + '_' + idx,
+              name: c.name.trim(),
+              role: c.role || 'Protagonista',
+              archetype: c.archetype || 'Marcante',
+              motivation: c.motivation || 'A revelar',
+              flaw: c.flaw || 'Segredo oculto'
+            });
+            existingNames.add(c.name.toLowerCase());
+            addedCount++;
+          });
+        }
+
+        attachedPdf.analyzed = true;
+        attachedPdf.summary = parsed.summary || 'PDF analisado com sucesso.';
+
+        if (appState.activeStoryId) {
+          const story = appState.stories.find(s => s.id === appState.activeStoryId);
+          if (story) {
+            story.pdfContext = attachedPdf.summary;
+            story.pdfSourceName = attachedPdf.name;
+            syncActiveSettings();
+          }
+        }
+
+        renderCharacters();
+        renderPdfStatus();
+
+        if (parsed.openingSuggestion) {
+          showSuggestion(parsed.openingSuggestion);
+        }
+
+        showToast(`PDF analisado! ${addedCount} ${addedCount === 1 ? 'personagem extraído' : 'personagens extraídos'}.`);
+      } catch (err) {
+        console.error('Erro ao analisar PDF:', err);
+        showToast("Não foi possível analisar o PDF agora. Tente novamente!", "error");
+      } finally {
+        isAnalyzingPdf = false;
+        btn.disabled = false;
+        btnText.innerText = 'Analisar PDF e Extrair Elenco';
+      }
+    }
+
+    // =========================================================================
+    // GERENCIAMENTO DE PERSONAGENS & CONFIGURAÇÕES
+    // =========================================================================
+    function getActiveCharacters() {
+      if (appState.activeStoryId === null) {
+        return draftCharacters;
+      }
+      const story = appState.stories.find(s => s.id === appState.activeStoryId);
+      if (!story) return draftCharacters;
+      if (!Array.isArray(story.characters)) story.characters = [];
+      return story.characters;
+    }
+
+    function quickFillCharacter() {
+      const preset = QUICK_CHARACTER_PRESETS[quickPresetIndex % QUICK_CHARACTER_PRESETS.length];
+      quickPresetIndex++;
+
+      document.getElementById('char-name').value = preset.name;
+      document.getElementById('char-role').value = preset.role;
+      document.getElementById('char-archetype').value = preset.archetype;
+      document.getElementById('char-motivation').value = preset.motivation;
+      document.getElementById('char-flaw').value = preset.flaw;
+    }
+
+    function addCharacter() {
+      const nameInput = document.getElementById('char-name');
+      const roleInput = document.getElementById('char-role');
+      const archetypeInput = document.getElementById('char-archetype');
+      const motivationInput = document.getElementById('char-motivation');
+      const flawInput = document.getElementById('char-flaw');
+
+      const name = nameInput.value.trim();
+      if (!name) {
+        showToast("Digite pelo menos o nome do personagem!", "warning");
+        nameInput.focus();
+        return;
+      }
+
+      const list = getActiveCharacters();
+      list.push({
+        id: 'char_' + Date.now() + '_' + Math.floor(Math.random() * 1000),
+        name,
+        role: roleInput.value || 'Protagonista',
+        archetype: archetypeInput.value.trim() || 'Carismático e intenso',
+        motivation: motivationInput.value.trim() || 'Descobrir a verdade',
+        flaw: flawInput.value.trim() || 'Um segredo do passado'
+      });
+
+      nameInput.value = '';
+      archetypeInput.value = '';
+      motivationInput.value = '';
+      flawInput.value = '';
+
+      if (appState.activeStoryId !== null) {
+        saveState();
+      }
+      renderCharacters();
+      showToast(`${name} adicionado ao elenco!`);
+    }
+
+    function removeCharacter(charId) {
+      if (appState.activeStoryId === null) {
+        draftCharacters = draftCharacters.filter(c => c.id !== charId);
+      } else {
+        const story = appState.stories.find(s => s.id === appState.activeStoryId);
+        if (story) {
+          story.characters = (story.characters || []).filter(c => c.id !== charId);
+          saveState();
+        }
+      }
+      renderCharacters();
+    }
+
+    function renderCharacters() {
+      const listEl = document.getElementById('characters-list');
+      const countTag = document.getElementById('char-count-tag');
+      const chars = getActiveCharacters();
+
+      countTag.innerText = String(chars.length);
+
+      if (chars.length === 0) {
+        listEl.innerHTML = `
+          <div class="text-center py-4 px-3 rounded-xl border border-dashed border-slate-800 text-xs text-slate-500">
+            Nenhum personagem cadastrado ainda. Adicione acima ou cite direto no chat!
+          </div>
+        `;
+        return;
+      }
+
+      listEl.innerHTML = chars.map(c => `
+        <div class="bg-slate-950/80 border border-slate-800 hover:border-indigo-500/40 rounded-xl p-3 flex items-start justify-between gap-2 transition">
+          <div class="min-w-0 space-y-1">
+            <div class="flex items-center gap-1.5 flex-wrap">
+              <span class="font-semibold text-xs text-slate-100 truncate">${escapeHtml(c.name)}</span>
+              <span class="text-[10px] px-1.5 py-0.5 rounded bg-indigo-500/15 text-indigo-300 border border-indigo-500/20">${escapeHtml(c.role)}</span>
+            </div>
+            <p class="text-[11px] text-slate-400 leading-snug"><strong class="text-slate-300">Traço:</strong> ${escapeHtml(c.archetype)}</p>
+            <p class="text-[11px] text-slate-400 leading-snug"><strong class="text-slate-300">Objetivo:</strong> ${escapeHtml(c.motivation)}</p>
+            <p class="text-[11px] text-slate-500 leading-snug"><strong class="text-slate-400">Segredo:</strong> ${escapeHtml(c.flaw)}</p>
+          </div>
+          <button type="button" onclick="removeCharacter('${c.id}')" class="text-slate-500 hover:text-rose-400 p-1 rounded-lg transition shrink-0" title="Remover personagem">
+            <i data-lucide="x" class="w-3.5 h-3.5"></i>
+          </button>
+        </div>
+      `).join('');
+
+      lucide.createIcons();
+    }
+
+    function syncActiveSettings() {
+      if (appState.activeStoryId === null) return;
+      const story = appState.stories.find(s => s.id === appState.activeStoryId);
+      if (!story) return;
+
+      story.genre = document.getElementById('story-genre').value;
+      story.tone = document.getElementById('story-tone').value;
+      story.setting = document.getElementById('story-setting').value.trim();
+      saveState();
+      updateStoryHeaderBar(story);
+    }
+
+    // =========================================================================
+    // ABAS & RENDERIZAÇÃO DA HISTÓRIA ATIVA
+    // =========================================================================
+    function selectTab(storyId) {
+      if (isGenerating || isAnalyzingPdf) {
+        showToast("Aguarde a geração terminar antes de trocar de aba.", "warning");
+        return;
+      }
+      stopCurrentAudio();
+      appState.activeStoryId = storyId;
+      attachedPdf = null;
+      saveState();
+      renderTabs();
+      renderActiveStory();
+    }
+
+    function renderTabs() {
+      const container = document.getElementById('tabs-container');
+      const isNewActive = appState.activeStoryId === null;
+
+      let html = `
+        <button
+          type="button"
+          onclick="selectTab(null)"
+          class="flex items-center gap-1.5 px-3 py-2 text-xs font-semibold rounded-t-xl border-t border-x transition whitespace-nowrap shrink-0 ${
+            isNewActive
+              ? 'bg-[#090d16] text-indigo-300 border-slate-700'
+              : 'bg-slate-800/40 text-slate-400 border-transparent hover:text-slate-200 hover:bg-slate-800/80'
+          }"
+        >
+          <i data-lucide="plus" class="w-3.5 h-3.5"></i>
+          <span>Nova História</span>
+        </button>
+      `;
+
+      html += appState.stories.map(story => {
+        const active = appState.activeStoryId === story.id;
+        return `
+          <div class="flex items-center gap-1 rounded-t-xl border-t border-x transition shrink-0 max-w-[210px] ${
+            active
+              ? 'bg-[#090d16] text-indigo-200 border-slate-700'
+              : 'bg-slate-800/40 text-slate-400 border-transparent hover:text-slate-200 hover:bg-slate-800/80'
+          }">
+            <button
+              type="button"
+              onclick="selectTab('${story.id}')"
+              class="flex items-center gap-1.5 pl-3 pr-1 py-2 text-xs font-medium truncate min-w-0"
+              title="${escapeHtml(story.title)}"
+            >
+              <i data-lucide="book-marked" class="w-3.5 h-3.5 shrink-0 ${active ? 'text-indigo-400' : 'text-slate-500'}"></i>
+              <span class="truncate">${escapeHtml(story.title)}</span>
+              <span class="text-[10px] px-1.5 py-0.2 rounded bg-slate-800 text-slate-400 shrink-0">${story.episodes.length}</span>
+            </button>
+            <button
+              type="button"
+              onclick="openConfirmModal('${story.id}')"
+              class="pr-2 pl-0.5 py-2 text-slate-500 hover:text-rose-400 transition shrink-0"
+              title="Excluir esta história"
+            >
+              <i data-lucide="x" class="w-3.5 h-3.5"></i>
+            </button>
+          </div>
+        `;
+      }).join('');
+
+      container.innerHTML = html;
+      lucide.createIcons();
+    }
+
+    function updateStoryHeaderBar(story) {
+      const headerBar = document.getElementById('story-header-bar');
+      const copyBtn = document.getElementById('copy-story-btn');
+
+      if (!story) {
+        headerBar.classList.add('hidden');
+        copyBtn.classList.add('hidden');
+        return;
+      }
+
+      document.getElementById('active-story-title').innerText = story.title;
+      document.getElementById('active-story-meta').innerText = `${story.genre} • ${story.tone}`;
+      const count = story.episodes.length;
+      document.getElementById('episode-counter-badge').innerText = `${count} ${count === 1 ? 'episódio' : 'episódios'}`;
+
+      headerBar.classList.remove('hidden');
+      copyBtn.classList.remove('hidden');
+    }
+
+    function renderActiveStory() {
+      const container = document.getElementById('episodes-container');
+      const inputPrompt = document.getElementById('user-prompt');
+      hideSuggestion();
+
+      if (appState.activeStoryId === null) {
+        updateStoryHeaderBar(null);
+        renderCharacters();
+        renderPdfStatus();
+
+        container.innerHTML = `
+          <div class="flex gap-3 sm:gap-4 animate-fade-in">
+            <div class="w-9 h-9 rounded-full bg-gradient-to-tr from-indigo-600 to-purple-600 flex items-center justify-center shrink-0 mt-0.5 shadow-lg shadow-indigo-500/25">
+              <i data-lucide="sparkles" class="w-4 h-4 text-white"></i>
+            </div>
+            <div class="bg-slate-800/90 border border-slate-700/80 rounded-2xl rounded-tl-none p-4 sm:p-5 text-slate-200 text-sm sm:text-base shadow-lg max-w-2xl space-y-3 leading-relaxed">
+              <p class="font-title font-bold text-indigo-300 text-base sm:text-lg">Que história vamos criar hoje?</p>
+              <p>Me diga os <strong>personagens</strong> (você pode cadastrá-los no painel <em>Elenco</em>, citá-los aqui ou <strong>anexar um PDF</strong> com episódios e lore anteriores pelo ícone de clipe).</p>
+              <p class="text-xs sm:text-sm text-slate-400">A cada episódio, eu escreverei a continuação sem perder o fio da meada e vou te sugerir um próximo passo — mas você decide o rumo da história!</p>
+            </div>
+          </div>
+        `;
+        inputPrompt.placeholder = "Ex: Continue a história a partir do último episódio do PDF anexado, ou crie uma nova aventura...";
+      } else {
+        const story = appState.stories.find(s => s.id === appState.activeStoryId);
+        if (!story) {
+          appState.activeStoryId = null;
+          renderActiveStory();
+          return;
+        }
+
+        document.getElementById('story-genre').value = story.genre;
+        document.getElementById('story-tone').value = story.tone;
+        document.getElementById('story-setting').value = story.setting || '';
+
+        updateStoryHeaderBar(story);
+        renderCharacters();
+        renderPdfStatus();
+
+        container.innerHTML = story.episodes.map((ep, idx) => `
+          <!-- Direção do Usuário -->
+          <div class="flex justify-end animate-fade-in">
+            <div class="bg-indigo-600 text-white rounded-2xl rounded-tr-none px-4 py-3 text-sm sm:text-base max-w-[85%] shadow-md leading-relaxed">
+              <div class="text-[10px] uppercase tracking-wider text-indigo-200 font-semibold mb-1">Sua direção • Ep. ${idx + 1}</div>
+              ${escapeHtml(ep.userPrompt).replace(/\n/g, '<br>')}
+            </div>
+          </div>
+
+          <!-- Episódio Gerado pela IA -->
+          <div class="flex gap-3 sm:gap-4 animate-fade-in">
+            <div class="w-8 h-8 sm:w-9 sm:h-9 rounded-full bg-gradient-to-tr from-indigo-600 to-purple-600 flex items-center justify-center shrink-0 mt-1 shadow-lg shadow-indigo-500/20">
+              <i data-lucide="feather" class="w-4 h-4 text-white"></i>
+            </div>
+            <article class="flex-1 bg-slate-800/85 border border-slate-700/80 rounded-2xl rounded-tl-none p-4 sm:p-6 text-slate-100 shadow-lg space-y-3">
+              <div class="flex items-start justify-between gap-3 pb-2.5 border-b border-slate-700/70">
+                <h3 class="font-title font-bold text-sm sm:text-base text-indigo-300">
+                  ${escapeHtml(ep.episodeTitle || `Episódio ${idx + 1}`)}
+                </h3>
+                <button
+                  type="button"
+                  onclick="readEpisode('${story.id}', ${idx}, this)"
+                  class="px-2.5 py-1.5 rounded-lg bg-slate-900/80 hover:bg-indigo-600 text-slate-300 hover:text-white border border-slate-700 hover:border-indigo-500 text-xs font-medium flex items-center gap-1.5 transition shrink-0 active:scale-95"
+                  title="Ouvir narração deste episódio"
+                >
+                  <i data-lucide="volume-2" class="w-3.5 h-3.5"></i>
+                  <span class="hidden sm:inline">Ouvir</span>
+                </button>
+              </div>
+              <div class="font-serif text-sm sm:text-[15px] leading-relaxed text-slate-200 space-y-3">
+                ${formatNarrative(ep.narrative)}
+              </div>
+            </article>
+          </div>
+        `).join('');
+
+        inputPrompt.placeholder = "Como você quer continuar no próximo episódio?";
+
+        const lastEp = story.episodes[story.episodes.length - 1];
+        if (lastEp && lastEp.suggestion) {
+          showSuggestion(lastEp.suggestion);
+        }
+      }
+
+      lucide.createIcons();
+      scrollToBottom();
+    }
+
+    // =========================================================================
+    // SUGESTÃO DO PRÓXIMO EPISÓDIO
+    // =========================================================================
+    function showSuggestion(text) {
+      currentSuggestion = text;
+      const box = document.getElementById('ai-suggestion-box');
+      const btn = document.getElementById('ai-suggestion-text');
+      btn.innerText = text;
+      box.classList.remove('hidden');
+      lucide.createIcons();
+    }
+
+    function hideSuggestion() {
+      currentSuggestion = "";
+      document.getElementById('ai-suggestion-box').classList.add('hidden');
+    }
+
+    function useSuggestion() {
+      if (!currentSuggestion) return;
+      const input = document.getElementById('user-prompt');
+      input.value = currentSuggestion;
+      input.focus();
+    }
+
+    // =========================================================================
+    // INTEGRAÇÃO COM A API GEMINI (GERAÇÃO ESTRUTURADA)
+    // =========================================================================
+    function handlePromptKeydown(e) {
+      if (e.key === 'Enter' && !e.shiftKey) {
+        e.preventDefault();
+        submitAction();
+      }
+    }
+
+    function setGeneratingUI(loading) {
+      const typing = document.getElementById('typing-indicator');
+      const sendBtn = document.getElementById('send-action-btn');
+      const input = document.getElementById('user-prompt');
+
+      if (loading) {
+        typing.classList.remove('hidden');
+        sendBtn.disabled = true;
+        input.disabled = true;
+      } else {
+        typing.classList.add('hidden');
+        sendBtn.disabled = false;
+        input.disabled = false;
+      }
+      scrollToBottom();
+    }
+
+    async function submitAction() {
+      if (isGenerating || isAnalyzingPdf) return;
+
+      const input = document.getElementById('user-prompt');
+      let userText = input.value.trim();
+      if (!userText && attachedPdf) {
+        userText = `Analise o PDF "${attachedPdf.name}" anexado e escreva o próximo episódio mantendo total fidelidade aos personagens, universo e acontecimentos anteriores.`;
+      }
+      if (!userText) {
+        showToast("Escreva sua ideia, anexe um PDF ou diga como deseja continuar!", "warning");
+        input.focus();
+        return;
+      }
+
+      isGenerating = true;
+      input.value = '';
+      hideSuggestion();
+      setGeneratingUI(true);
+
+      const container = document.getElementById('episodes-container');
+      const isNewStory = appState.activeStoryId === null;
+      if (isNewStory) {
+        container.innerHTML = '';
+      }
+      const nextEpNum = isNewStory ? 1 : (appState.stories.find(s => s.id === appState.activeStoryId)?.episodes.length || 0) + 1;
+
+      container.insertAdjacentHTML('beforeend', `
+        <div class="flex justify-end animate-fade-in">
+          <div class="bg-indigo-600 text-white rounded-2xl rounded-tr-none px-4 py-3 text-sm sm:text-base max-w-[85%] shadow-md leading-relaxed">
+            <div class="text-[10px] uppercase tracking-wider text-indigo-200 font-semibold mb-1">Sua direção • Ep. ${nextEpNum}${attachedPdf ? ` • PDF: ${escapeHtml(attachedPdf.name)}` : ''}</div>
+            ${escapeHtml(userText).replace(/\n/g, '<br>')}
+          </div>
+        </div>
+      `);
+      scrollToBottom();
+
+      try {
+        const genre = document.getElementById('story-genre').value;
+        const tone = document.getElementById('story-tone').value;
+        const setting = document.getElementById('story-setting').value.trim();
+
+        const systemInstructionText = `Você é um escritor premiado e narrador de histórias episódicas interativas em português do Brasil.
+Sua missão é criar episódios inesquecíveis, vívidos, emocionantes e com diálogos naturais, respeitando os personagens, seus segredos e motivações.
+Quando um documento PDF ou resumo de lore for fornecido, estude-o com atenção e use seus personagens, lugares, eventos e tom como base fiel para a narrativa.
+Mantenha total continuidade com os episódios anteriores — nunca reinicie a história.
+Escreva entre 3 e 5 parágrafos bem construídos por episódio, terminando com um gancho envolvente.
+Sempre retorne um JSON válido seguindo rigorosamente o esquema solicitado.`;
+
+        let contents = [];
+        let activeStory = null;
+        const pdfPayloadPart = attachedPdf ? {
+          inlineData: {
+            mimeType: 'application/pdf',
+            data: attachedPdf.base64
+          }
+        } : null;
+
+        if (isNewStory) {
+          const charSummary = draftCharacters.length > 0
+            ? draftCharacters.map(c => `- ${c.name} (${c.role}): traço "${c.archetype}", objetivo "${c.motivation}", segredo/fraqueza "${c.flaw}"`).join('\n')
+            : 'Use os personagens do PDF anexado (se houver) ou os mencionados na solicitação do usuário.';
+
+          const firstPrompt = `INÍCIO DA HISTÓRIA (Episódio 1)
+Gênero: ${genre}
+Tom Narrativo: ${tone}
+Cenário: ${setting || 'Defina um cenário rico que combine com o PDF (se anexado) e com a ideia do usuário'}
+Personagens:
+${charSummary}
+${attachedPdf?.summary ? `\nResumo prévio do PDF (${attachedPdf.name}):\n${attachedPdf.summary}\n` : ''}
+Ideia inicial do usuário:
+${userText}
+
+Crie um título marcante para a série (storyTitle), o título deste episódio (episodeTitle), o texto completo do episódio (narrative) e uma sugestão instigante de continuação para o usuário (nextSuggestion).${pdfPayloadPart ? ' Também preencha pdfSummary com um resumo fiel dos eventos e lore do PDF para manter a continuidade nos próximos episódios.' : ''}`;
+
+          const firstParts = [{ text: firstPrompt }];
+          if (pdfPayloadPart) firstParts.push(pdfPayloadPart);
+          contents = [{ role: 'user', parts: firstParts }];
+        } else {
+          activeStory = appState.stories.find(s => s.id === appState.activeStoryId);
+          if (!activeStory) throw new Error('História ativa não encontrada.');
+
+          const charSummary = activeStory.characters.length > 0
+            ? activeStory.characters.map(c => `- ${c.name} (${c.role}): ${c.archetype} | Desejo: ${c.motivation} | Segredo: ${c.flaw}`).join('\n')
+            : 'Conforme estabelecido nos episódios anteriores.';
+
+          const savedPdfLore = activeStory.pdfContext
+            ? `\nContexto base extraído do PDF (${activeStory.pdfSourceName || 'Referência'}):\n${activeStory.pdfContext}\n`
+            : '';
+
+          contents = activeStory.episodes.flatMap((ep, i) => [
+            {
+              role: 'user',
+              parts: [{
+                text: i === 0
+                  ? `História: "${activeStory.title}" | Gênero: ${activeStory.genre} | Tom: ${activeStory.tone}\nPersonagens:\n${charSummary}${savedPdfLore}\nDireção do Episódio 1: ${ep.userPrompt}`
+                  : `Direção do Episódio ${i + 1}: ${ep.userPrompt}`
+              }]
+            },
+            {
+              role: 'model',
+              parts: [{
+                text: JSON.stringify({
+                  storyTitle: activeStory.title,
+                  episodeTitle: ep.episodeTitle,
+                  narrative: ep.narrative,
+                  nextSuggestion: ep.suggestion
+                })
+              }]
+            }
+          ]);
+
+          const nextParts = [{
+            text: `Continue a história para o Episódio ${activeStory.episodes.length + 1} sem reiniciar a trama.\nElenco atual:\n${charSummary}${savedPdfLore}\nDireção do usuário para este episódio:\n${userText}${pdfPayloadPart ? '\nConsidere também o novo PDF anexado nesta mensagem e resuma o que for essencial em pdfSummary.' : ''}`
+          }];
+          if (pdfPayloadPart) nextParts.push(pdfPayloadPart);
+
+          contents.push({
+            role: 'user',
+            parts: nextParts
+          });
+        }
+
+        const schemaProperties = {
+          storyTitle: { type: "STRING", description: "Título curto e marcante da história/série" },
+          episodeTitle: { type: "STRING", description: "Título deste episódio, ex: Episódio 1: A Sombra no Porto" },
+          narrative: { type: "STRING", description: "Texto completo do episódio em múltiplos parágrafos separados por \\n\\n" },
+          nextSuggestion: { type: "STRING", description: "Uma sugestão curta de ação para o próximo episódio" }
+        };
+        const requiredFields = ["storyTitle", "episodeTitle", "narrative", "nextSuggestion"];
+
+        if (pdfPayloadPart) {
+          schemaProperties.pdfSummary = {
+            type: "STRING",
+            description: "Resumo conciso dos personagens, lugares e acontecimentos do PDF para preservar a continuidade"
+          };
+          requiredFields.push("pdfSummary");
+        }
+
+        const payload = {
+          contents,
+          systemInstruction: {
+            parts: [{ text: systemInstructionText }]
+          },
+          generationConfig: {
+            temperature: 0.9,
+            responseMimeType: "application/json",
+            responseSchema: {
+              type: "OBJECT",
+              properties: schemaProperties,
+              required: requiredFields
+            }
+          }
+        };
+
+        const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/${TEXT_MODEL}:generateContent?key=${apiKey}`;
+        const response = await fetchWithRetry(apiUrl, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(payload)
+        });
+
+        const data = await response.json();
+        const parts = data?.candidates?.[0]?.content?.parts || [];
+        const rawText = parts.filter(p => typeof p.text === 'string').map(p => p.text).join('\n').trim();
+
+        if (!rawText) {
+          throw new Error("A IA não retornou texto para este episódio.");
+        }
+
+        const parsed = safeParseEpisodeJson(rawText, activeStory?.title || "Nova História", nextEpNum);
+        const extractedPdfSummary = parsed.pdfSummary || attachedPdf?.summary || '';
+        const pdfName = attachedPdf?.name || '';
+
+        if (isNewStory) {
+          const newStory = {
+            id: 'story_' + Date.now(),
+            title: parsed.storyTitle,
+            genre,
+            tone,
+            setting,
+            pdfSourceName: pdfName,
+            pdfContext: extractedPdfSummary,
+            characters: [...draftCharacters],
+            episodes: [{
+              userPrompt: userText,
+              episodeTitle: parsed.episodeTitle,
+              narrative: parsed.narrative,
+              suggestion: parsed.nextSuggestion
+            }]
+          };
+          appState.stories.unshift(newStory);
+          appState.activeStoryId = newStory.id;
+          draftCharacters = [];
+        } else {
+          if (extractedPdfSummary) {
+            activeStory.pdfContext = activeStory.pdfContext
+              ? `${activeStory.pdfContext}\n\n${extractedPdfSummary}`
+              : extractedPdfSummary;
+            activeStory.pdfSourceName = pdfName || activeStory.pdfSourceName;
+          }
+          activeStory.episodes.push({
+            userPrompt: userText,
+            episodeTitle: parsed.episodeTitle,
+            narrative: parsed.narrative,
+            suggestion: parsed.nextSuggestion
+          });
+        }
+
+        attachedPdf = null;
+        saveState();
+        renderTabs();
+        renderActiveStory();
+
+      } catch (err) {
+        console.error('Erro na geração:', err);
+        showToast("Não foi possível gerar o episódio agora. Tente novamente!", "error");
+        input.value = userText;
+        renderActiveStory();
+      } finally {
+        isGenerating = false;
+        setGeneratingUI(false);
+      }
+    }
+
+    function safeParseEpisodeJson(rawText, fallbackTitle, epNum) {
+      const cleaned = rawText.replace(/^```(?:json)?\s*/i, '').replace(/\s*```$/i, '').trim();
+      try {
+        const obj = JSON.parse(cleaned);
+        return {
+          storyTitle: (obj.storyTitle || fallbackTitle).trim(),
+          episodeTitle: (obj.episodeTitle || `Episódio ${epNum}`).trim(),
+          narrative: (obj.narrative || '').trim(),
+          nextSuggestion: (obj.nextSuggestion || 'Explorar o que está oculto atrás do próximo mistério.').trim(),
+          pdfSummary: (obj.pdfSummary || '').trim()
+        };
+      } catch (e) {
+        return {
+          storyTitle: fallbackTitle,
+          episodeTitle: `Episódio ${epNum}`,
+          narrative: cleaned,
+          nextSuggestion: "Continuar investigando e enfrentar a próxima consequência.",
+          pdfSummary: ""
+        };
+      }
+    }
+
+    // =========================================================================
+    // REQUISIÇÃO COM RETENTATIVAS (BACKOFF EXPONENCIAL)
+    // =========================================================================
+    async function fetchWithRetry(url, options, maxRetries = 3) {
+      let lastError = null;
+      for (let attempt = 0; attempt < maxRetries; attempt++) {
+        try {
+          const response = await fetch(url, options);
+          if (response.ok) {
+            return response;
+          }
+          const errText = await response.text().catch(() => '');
+          lastError = new Error(`HTTP ${response.status}: ${errText || response.statusText}`);
+          if (response.status >= 400 && response.status < 500 && response.status !== 429) {
+            throw lastError;
+          }
+        } catch (err) {
+          lastError = err;
+          if (attempt === maxRetries - 1) throw lastError;
+        }
+        await new Promise(resolve => setTimeout(resolve, 900 * Math.pow(2, attempt)));
+      }
+      throw lastError || new Error('Falha na comunicação com a API.');
+    }
+
+    // =========================================================================
+    // NARRAÇÃO EM VOZ ALTA (GEMINI TTS -> WAV)
+    // =========================================================================
+    function stopCurrentAudio() {
+      const player = document.getElementById('tts-player');
+      if (player) {
+        player.pause();
+        player.currentTime = 0;
+      }
+      if (currentAudioUrl) {
+        URL.revokeObjectURL(currentAudioUrl);
+        currentAudioUrl = null;
+      }
+      if (currentPlayingBtn) {
+        currentPlayingBtn.disabled = false;
+        currentPlayingBtn.innerHTML = `<i data-lucide="volume-2" class="w-3.5 h-3.5"></i><span class="hidden sm:inline">Ouvir</span>`;
+        currentPlayingBtn = null;
+        lucide.createIcons();
+      }
+    }
+
+    async function readEpisode(storyId, epIdx, btnEl) {
+      if (currentPlayingBtn === btnEl) {
+        stopCurrentAudio();
+        return;
+      }
+      stopCurrentAudio();
+
+      const story = appState.stories.find(s => s.id === storyId);
+      const ep = story?.episodes?.[epIdx];
+      if (!ep) return;
+
+      currentPlayingBtn = btnEl;
+      btnEl.disabled = true;
+      btnEl.innerHTML = `<i data-lucide="loader-2" class="w-3.5 h-3.5 animate-spin"></i><span class="hidden sm:inline">Gerando...</span>`;
+      lucide.createIcons();
+
+      try {
+        const textToSpeak = `${ep.episodeTitle || ''}. ${ep.narrative}`.slice(0, 3500);
+        const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/${TTS_MODEL}:generateContent?key=${apiKey}`;
+
+        const response = await fetchWithRetry(apiUrl, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            contents: [{
+              parts: [{ text: `Narre com emoção e ritmo de contador de histórias em português do Brasil:\n\n${textToSpeak}` }]
+            }],
+            generationConfig: {
+              responseModalities: ["AUDIO"],
+              speechConfig: {
+                voiceConfig: {
+                  prebuiltVoiceConfig: { voiceName: "Aoede" }
+                }
+              }
+            }
+          })
+        });
+
+        const data = await response.json();
+        const inlineData = data?.candidates?.[0]?.content?.parts?.find(p => p.inlineData)?.inlineData;
+        if (!inlineData?.data) {
+          throw new Error('Áudio não retornado pela API.');
+        }
+
+        const sampleRateMatch = (inlineData.mimeType || '').match(/rate=(\d+)/i);
+        const sampleRate = sampleRateMatch ? parseInt(sampleRateMatch[1], 10) : 24000;
+        const wavBlob = pcmBase64ToWavBlob(inlineData.data, sampleRate);
+        currentAudioUrl = URL.createObjectURL(wavBlob);
+
+        const player = document.getElementById('tts-player');
+        player.src = currentAudioUrl;
+        player.onended = () => stopCurrentAudio();
+
+        btnEl.disabled = false;
+        btnEl.innerHTML = `<i data-lucide="square" class="w-3.5 h-3.5"></i><span class="hidden sm:inline">Parar</span>`;
+        lucide.createIcons();
+
+        await player.play();
+      } catch (err) {
+        console.error('Erro no TTS:', err);
+        stopCurrentAudio();
+        showToast("Não foi possível narrar este episódio agora.", "error");
+      }
+    }
+
+    function pcmBase64ToWavBlob(base64Pcm, sampleRate = 24000) {
+      const binaryStr = atob(base64Pcm);
+      const pcmLength = binaryStr.length;
+      const buffer = new ArrayBuffer(44 + pcmLength);
+      const view = new DataView(buffer);
+
+      const writeStr = (offset, str) => {
+        for (let i = 0; i < str.length; i++) {
+          view.setUint8(offset + i, str.charCodeAt(i));
+        }
+      };
+
+      writeStr(0, 'RIFF');
+      view.setUint32(4, 36 + pcmLength, true);
+      writeStr(8, 'WAVE');
+      writeStr(12, 'fmt ');
+      view.setUint32(16, 16, true);
+      view.setUint16(20, 1, true); // PCM
+      view.setUint16(22, 1, true); // Mono
+      view.setUint32(24, sampleRate, true);
+      view.setUint32(28, sampleRate * 2, true);
+      view.setUint16(32, 2, true);
+      view.setUint16(34, 16, true);
+      writeStr(36, 'data');
+      view.setUint32(40, pcmLength, true);
+
+      const bytes = new Uint8Array(buffer, 44);
+      for (let i = 0; i < pcmLength; i++) {
+        bytes[i] = binaryStr.charCodeAt(i);
+      }
+      return new Blob([buffer], { type: 'audio/wav' });
+    }
+
+    // =========================================================================
+    // COPIAR HISTÓRIA COMPLETA & MODAL DE EXCLUSÃO
+    // =========================================================================
+    function copyCurrentStory() {
+      const story = appState.stories.find(s => s.id === appState.activeStoryId);
+      if (!story) return;
+
+      const fullText = [
+        story.title.toUpperCase(),
+        `Gênero: ${story.genre} | Tom: ${story.tone}`,
+        '',
+        ...story.episodes.map((ep, idx) => `${ep.episodeTitle || `Episódio ${idx + 1}`}\n\n${ep.narrative}\n`)
+      ].join('\n');
+
+      const textarea = document.createElement('textarea');
+      textarea.value = fullText;
+      textarea.style.position = 'fixed';
+      textarea.style.opacity = '0';
+      document.body.appendChild(textarea);
+      textarea.select();
+      try {
+        document.execCommand('copy');
+        showToast("História completa copiada!");
+      } catch (e) {
+        showToast("Não foi possível copiar o texto.", "error");
+      } finally {
+        document.body.removeChild(textarea);
+      }
+    }
+
+    function openConfirmModal(storyId) {
+      pendingDeleteId = storyId;
+      const modal = document.getElementById('confirm-modal');
+      const confirmBtn = document.getElementById('confirm-delete-btn');
+      confirmBtn.onclick = () => {
+        if (pendingDeleteId) {
+          stopCurrentAudio();
+          appState.stories = appState.stories.filter(s => s.id !== pendingDeleteId);
+          if (appState.activeStoryId === pendingDeleteId) {
+            appState.activeStoryId = appState.stories[0]?.id || null;
+          }
+          saveState();
+          renderTabs();
+          renderActiveStory();
+          showToast("História excluída.");
+        }
+        closeConfirmModal();
+      };
+      modal.classList.remove('hidden');
+      lucide.createIcons();
+    }
+
+    function closeConfirmModal() {
+      pendingDeleteId = null;
+      document.getElementById('confirm-modal').classList.add('hidden');
+    }
+
+    // =========================================================================
+    // UTILITÁRIOS DE INTERFACE
+    // =========================================================================
+    function scrollToBottom() {
+      const container = document.getElementById('episodes-container');
+      if (container) {
+        requestAnimationFrame(() => {
+          container.scrollTop = container.scrollHeight;
+        });
+      }
+    }
+
+    function escapeHtml(str) {
+      return String(str || '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+
+    function formatNarrative(text) {
+      const paragraphs = String(text || '')
+        .split(/\n{2,}|\r\n\r\n/)
+        .map(p => p.trim())
+        .filter(Boolean);
+
+      if (paragraphs.length === 0) return '';
+      return paragraphs
+        .map(p => `<p>${escapeHtml(p).replace(/\n/g, '<br>')}</p>`)
+        .join('');
+    }
+
+    function showToast(message, type = 'success') {
+      const toast = document.getElementById('toast');
+      const msgEl = document.getElementById('toast-message');
+      const iconEl = document.getElementById('toast-icon');
+
+      msgEl.innerText = message;
+      if (type === 'error') {
+        iconEl.setAttribute('data-lucide', 'alert-circle');
+        iconEl.className = 'w-4 h-4 text-rose-400 shrink-0';
+      } else if (type === 'warning') {
+        iconEl.setAttribute('data-lucide', 'alert-triangle');
+        iconEl.className = 'w-4 h-4 text-amber-400 shrink-0';
+      } else {
+        iconEl.setAttribute('data-lucide', 'check-circle-2');
+        iconEl.className = 'w-4 h-4 text-emerald-400 shrink-0';
+      }
+
+      lucide.createIcons();
+      toast.classList.remove('translate-y-24', 'opacity-0');
+      toast.classList.add('translate-y-0', 'opacity-100');
+
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => {
+        toast.classList.add('translate-y-24', 'opacity-0');
+        toast.classList.remove('translate-y-0', 'opacity-100');
+      }, 3200);
+    }
+  </script>
+</body>
+</html>
